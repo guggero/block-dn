@@ -39,6 +39,7 @@ var (
 type mainCommand struct {
 	testnet  bool
 	testnet4 bool
+	testnet5 bool
 	regtest  bool
 	signet   bool
 
@@ -84,6 +85,14 @@ func (cc *mainCommand) resolveNetwork() (*chaincfg.Params, int32, int32,
 
 	case cc.testnet4:
 		chainParams = &chaincfg.TestNet4Params
+
+		// The test networks are more prone to longer re-orgs.
+		if cc.reOrgSafeDepth == defaultMainnetReOrgSafeDepth {
+			cc.reOrgSafeDepth = defaultTestnetReOrgSafeDepth
+		}
+
+	case cc.testnet5:
+		chainParams = &chaincfg.TestNet5Params
 
 		// The test networks are more prone to longer re-orgs.
 		if cc.reOrgSafeDepth == defaultMainnetReOrgSafeDepth {
