@@ -262,7 +262,7 @@ func (s *server) currentStatus() (*Status, error) {
 		Version:                version,
 		Commit:                 Commit,
 		ChainGenesisHash:       s.chainParams.GenesisHash.String(),
-		ChainName:              s.chainParams.Name,
+		ChainName:              s.chainName,
 		BestBlockHeight:        bestHeight,
 		BestBlockHash:          bestBlock.String(),
 		BestFilterHeight:       filterHeight,
