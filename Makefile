@@ -68,6 +68,8 @@ fmt:
 	go tool gosimports -w $(GOFILES_NOVENDOR)
 	@$(call print, "Formatting source.")
 	gofmt -l -w -s $(GOFILES_NOVENDOR)
+	@$(call print, "Formatting using goformat.")
+	go tool goformat -w --optimize .
 
 fmt-check: fmt
 	@$(call print, "Checking fmt results.")

@@ -39,14 +39,17 @@ linters:
     - dupl
     - nolintlint
 
+    # goformat keeps a blank line after a block opener whose init statement or
+    # range expression spans lines (`if err := f(\n…\n); err != nil {`);
+    # whitespace's multi-if/multi-func settings only cover a multi-line
+    # condition or signature, so it would flag lines goformat puts back.
+    - whitespace
+
   settings:
     govet:
       disable:
         # Don't report about shadowed variables.
         - shadow
-    whitespace:
-      multi-func: true
-      multi-if: true
     tagliatelle:
       case:
         rules:
