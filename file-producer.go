@@ -148,6 +148,7 @@ func (p *producerBase) updateFiles(numBlocks int32) error {
 	for {
 		select {
 		case <-time.After(blockPollInterval):
+
 		case <-p.quit:
 			return errServerShutdown
 		}
@@ -191,6 +192,7 @@ func (p *producerBase) updateCacheAndFiles(startBlock, endBlock int32) error {
 		select {
 		case <-p.quit:
 			return errServerShutdown
+
 		default:
 		}
 

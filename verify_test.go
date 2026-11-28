@@ -36,9 +36,7 @@ func buildFilterFixture(t *testing.T, perFile, numFilters int) (*verifier,
 	for i := range filters {
 		filters[i] = []byte{byte(i), byte(i >> 8), 0xab}
 		filterHash := chainhash.DoubleHashH(filters[i])
-		prev = chainhash.DoubleHashH(
-			append(filterHash[:], prev[:]...),
-		)
+		prev = chainhash.DoubleHashH(append(filterHash[:], prev[:]...))
 		fHeaders = append(fHeaders, prev[:]...)
 	}
 
@@ -144,9 +142,7 @@ func filterHeaderChain(filters [][]byte) chainhash.Hash {
 	var prev chainhash.Hash
 	for _, filter := range filters {
 		filterHash := chainhash.DoubleHashH(filter)
-		prev = chainhash.DoubleHashH(
-			append(filterHash[:], prev[:]...),
-		)
+		prev = chainhash.DoubleHashH(append(filterHash[:], prev[:]...))
 	}
 
 	return prev
@@ -168,8 +164,9 @@ func TestStoredFilterHeader(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte("start height is greater " +
-				"than current height"))
+			_, _ = w.Write([]byte(
+				"start height is greater than current height",
+			))
 		},
 	))
 	t.Cleanup(srv.Close)
@@ -214,9 +211,7 @@ func TestStoredFilterHeaderMemory(t *testing.T) {
 			}
 
 			if calls.Add(1) == 1 || alwaysShort.Load() {
-				_, _ = w.Write(
-					fHeaders[:2*chainhash.HashSize],
-				)
+				_, _ = w.Write(fHeaders[:2*chainhash.HashSize])
 				return
 			}
 			_, _ = w.Write(fHeaders)
@@ -325,9 +320,7 @@ func TestCheckMemoryHeaders(t *testing.T) {
 
 	// A tail that starts at height 0 must begin with the genesis block.
 	var genesisBuf bytes.Buffer
-	require.NoError(
-		t, v.params.GenesisBlock.Header.Serialize(&genesisBuf),
-	)
+	require.NoError(t, v.params.GenesisBlock.Header.Serialize(&genesisBuf))
 	second := makeRecord(1, *v.params.GenesisHash)
 	data = append(genesisBuf.Bytes(), second...)
 	require.NoError(t, v.checkMemoryHeaders(

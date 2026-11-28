@@ -19,6 +19,40 @@ import (
 	"github.com/btcsuite/btcd/wire/v2"
 )
 
+var (
+	// customFilterConfigs are the filter sets the custom filter producer
+	// builds in a single pass over the chain. The first entry additionally
+	// serves as the producer's resume anchor: its filter directory is the
+	// producer's subDir and its files are written last in each sealed
+	// batch, so its file's presence on disk implies the whole batch is
+	// durable.
+	customFilterConfigs = []customFilterConfig{
+		{
+			name: "segwit",
+			types: scriptTypeP2WPKH | scriptTypeP2WSH |
+				scriptTypeP2TR,
+		},
+		{
+			name:  "p2wpkh",
+			types: scriptTypeP2WPKH,
+		},
+		{
+			name:  "p2wsh",
+			types: scriptTypeP2WSH,
+		},
+		{
+			name:  "p2tr",
+			types: scriptTypeP2TR,
+		},
+		{
+			name:      "opreturn-4x16",
+			opReturn:  true,
+			chunkLen:  4,
+			maxChunks: 16,
+		},
+	}
+)
+
 // scriptTypes is a bit mask of the output script types a custom filter
 // configuration includes.
 type scriptTypes uint8
@@ -62,37 +96,6 @@ type customFilterConfig struct {
 	// filter growth per output and the indexed window
 	// (chunkLen*maxChunks bytes).
 	maxChunks int
-}
-
-// customFilterConfigs are the filter sets the custom filter producer builds
-// in a single pass over the chain. The first entry additionally serves as
-// the producer's resume anchor: its filter directory is the producer's
-// subDir and its files are written last in each sealed batch, so its file's
-// presence on disk implies the whole batch is durable.
-var customFilterConfigs = []customFilterConfig{
-	{
-		name: "segwit",
-		types: scriptTypeP2WPKH | scriptTypeP2WSH |
-			scriptTypeP2TR,
-	},
-	{
-		name:  "p2wpkh",
-		types: scriptTypeP2WPKH,
-	},
-	{
-		name:  "p2wsh",
-		types: scriptTypeP2WSH,
-	},
-	{
-		name:  "p2tr",
-		types: scriptTypeP2TR,
-	},
-	{
-		name:      "opreturn-4x16",
-		opReturn:  true,
-		chunkLen:  4,
-		maxChunks: 16,
-	},
 }
 
 // customFilterConfigIndex returns the index of the custom filter
@@ -340,9 +343,7 @@ func newCustomFilterFiles(itemsPerFile, headersPerFile,
 // and to create the per-set filter and header directories first; the base
 // only creates the single resume directory (subDir).
 func (c *customFilterFiles) updateFiles(numBlocks int32) error {
-	if c.headersPerFile <= 0 ||
-		c.headersPerFile%c.entriesPerFile != 0 {
-
+	if c.headersPerFile <= 0 || c.headersPerFile%c.entriesPerFile != 0 {
 		return fmt.Errorf("custom filter headers per file (%d) must "+
 			"be a positive multiple of the filters per file (%d)",
 			c.headersPerFile, c.entriesPerFile)
@@ -461,8 +462,8 @@ func (c *customFilterFiles) prevFilterHeaders(height int32) ([]chainhash.Hash,
 // recomputed from the sealed filter files, repopulating the in-memory map so
 // the next header file can be sealed. The final chain state (the headers of
 // height-1) is returned.
-func (c *customFilterFiles) resumeFilterHeaders(
-	height int32) ([]chainhash.Hash, error) {
+func (c *customFilterFiles) resumeFilterHeaders(height int32) ([]chainhash.Hash,
+	error) {
 
 	// The sealed header files cover [0, anchorCount-1]; every filter
 	// file boundary is a potential resume point, but header files only
@@ -494,9 +495,7 @@ func (c *customFilterFiles) readHeaderFileAnchor(
 	fileStart := height + 1 - c.headersPerFile
 	headers := make([]chainhash.Hash, len(customFilterConfigs))
 	for i, cfg := range customFilterConfigs {
-		headerDir := filepath.Join(
-			c.baseDir, customHeaderDir(cfg.name),
-		)
+		headerDir := filepath.Join(c.baseDir, customHeaderDir(cfg.name))
 		fileName := fmt.Sprintf(
 			FilterHeaderFileNamePattern, headerDir, fileStart,
 			height,
@@ -638,9 +637,7 @@ func (c *customFilterFiles) writeSealedFile(fileStart, fileEnd int32) error {
 	}
 
 	for i, cfg := range slices.Backward(customFilterConfigs) {
-		filterDir := filepath.Join(
-			c.baseDir, customFilterDir(cfg.name),
-		)
+		filterDir := filepath.Join(c.baseDir, customFilterDir(cfg.name))
 		filterFile := fmt.Sprintf(
 			FilterFileNamePattern, filterDir, fileStart, fileEnd,
 		)
@@ -692,9 +689,7 @@ func (c *customFilterFiles) writeFilterHeaderFiles(fileEnd int32) error {
 	fileStart := fileEnd + 1 - c.headersPerFile
 
 	for i, cfg := range customFilterConfigs {
-		headerDir := filepath.Join(
-			c.baseDir, customHeaderDir(cfg.name),
-		)
+		headerDir := filepath.Join(c.baseDir, customHeaderDir(cfg.name))
 		headerFile := fmt.Sprintf(
 			FilterHeaderFileNamePattern, headerDir, fileStart,
 			fileEnd,
@@ -754,8 +749,8 @@ func (c *customFilterFiles) filtersSize(cfgIndex int, startIndex,
 
 // filterHeadersSize returns the exact serialized size of the filter headers
 // in [startIndex, endIndex]; each one is a 32-byte hash.
-func (c *customFilterFiles) filterHeadersSize(startIndex, endIndex int32) (
-	int64, bool) {
+func (c *customFilterFiles) filterHeadersSize(
+	startIndex, endIndex int32) (int64, bool) {
 
 	if endIndex < startIndex {
 		return 0, false
@@ -780,7 +775,10 @@ func (c *customFilterFiles) serializeFilters(w io.Writer, cfgIndex int,
 				"%d", j)
 		}
 
-		if err := wire.WriteVarBytes(w, 0, filters[cfgIndex]); err != nil {
+		if err := wire.WriteVarBytes(
+			w, 0, filters[cfgIndex],
+		); err != nil {
+
 			return fmt.Errorf("error writing filters: %w", err)
 		}
 	}

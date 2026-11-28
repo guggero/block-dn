@@ -23,6 +23,26 @@ import (
 	"github.com/lightningnetwork/lnd/lnwallet/chainfee"
 )
 
+const (
+	// headerImportVersion is the current version of the import file format.
+	headerImportVersion = 0
+
+	HeaderCache       = "Cache-Control"
+	HeaderCORS        = "Access-Control-Allow-Origin"
+	HeaderCORSMethods = "Access-Control-Allow-Methods"
+
+	// contentTypeBinary is the MIME type of the content the file-serving
+	// endpoints produce. None of it is compressible: the filters are
+	// Golomb-Rice coded, the headers are hashes and the SP tweaks are
+	// compressed public keys, so there's nothing for a general-purpose
+	// compressor to gain and no content encoding is offered.
+	contentTypeBinary = "application/octet-stream"
+
+	status400 = http.StatusBadRequest
+	status500 = http.StatusInternalServerError
+	status503 = http.StatusServiceUnavailable
+)
+
 var (
 	maxAgeTemporary = time.Second
 	maxAgeMemory    = time.Minute
@@ -72,9 +92,7 @@ var (
 
 	// errUnknownCustomFilterType is an error indicating that the
 	// requested custom filter type doesn't exist.
-	errUnknownCustomFilterType = errors.New(
-		"unknown custom filter type",
-	)
+	errUnknownCustomFilterType = errors.New("unknown custom filter type")
 
 	// errStillStartingUp is an error indicating that the server is still
 	// starting up and not ready to serve requests yet.
@@ -111,26 +129,6 @@ var (
 	indexHTML string
 )
 
-const (
-	// headerImportVersion is the current version of the import file format.
-	headerImportVersion = 0
-
-	HeaderCache       = "Cache-Control"
-	HeaderCORS        = "Access-Control-Allow-Origin"
-	HeaderCORSMethods = "Access-Control-Allow-Methods"
-
-	// contentTypeBinary is the MIME type of the content the file-serving
-	// endpoints produce. None of it is compressible: the filters are
-	// Golomb-Rice coded, the headers are hashes and the SP tweaks are
-	// compressed public keys, so there's nothing for a general-purpose
-	// compressor to gain and no content encoding is offered.
-	contentTypeBinary = "application/octet-stream"
-
-	status400 = http.StatusBadRequest
-	status500 = http.StatusInternalServerError
-	status503 = http.StatusServiceUnavailable
-)
-
 type serializable interface {
 	Serialize(w io.Writer) error
 }
@@ -154,8 +152,7 @@ func (s *server) createRouter() *mux.Router {
 	router.HandleFunc("/header/{hash:[0-9a-f]+}", s.headerRequestHandler)
 	router.HandleFunc("/headers/{height:[0-9]+}", s.headersRequestHandler)
 	router.HandleFunc(
-		"/headers/import/latest",
-		s.headersImportLatestRequestHandler,
+		"/headers/import/latest", s.headersImportLatestRequestHandler,
 	)
 	router.HandleFunc(
 		"/headers/import/{height:[0-9]+}",
@@ -182,8 +179,7 @@ func (s *server) createRouter() *mux.Router {
 	)
 	router.HandleFunc("/filters/{height:[0-9]+}", s.filtersRequestHandler)
 	router.HandleFunc(
-		"/filters/single/{height:[0-9]+}",
-		s.filterSingleRequestHandler,
+		"/filters/single/{height:[0-9]+}", s.filterSingleRequestHandler,
 	)
 	router.HandleFunc(
 		"/filters/type/{filterType}/{height:[0-9]+}",
@@ -196,9 +192,7 @@ func (s *server) createRouter() *mux.Router {
 	router.HandleFunc(
 		"/tx/out-proof/{txid:[0-9a-f]+}", s.txOutProofRequestHandler,
 	)
-	router.HandleFunc(
-		"/tx/raw/{txid:[0-9a-f]+}", s.rawTxRequestHandler,
-	)
+	router.HandleFunc("/tx/raw/{txid:[0-9a-f]+}", s.rawTxRequestHandler)
 	router.HandleFunc(
 		"/utxo/{txid:[0-9a-f]+}-{vout:[0-9]+}", s.utxoRequestHandler,
 	)
@@ -390,13 +384,11 @@ func (s *server) customFiltersRequestHandler(w http.ResponseWriter,
 			return s.customFilterFiles.serializeFilters(
 				w, cfgIndex, startIndex, endIndex,
 			)
-		},
-		func(startIndex, endIndex int32) (int64, bool) {
+		}, func(startIndex, endIndex int32) (int64, bool) {
 			return s.customFilterFiles.filtersSize(
 				cfgIndex, startIndex, endIndex,
 			)
-		},
-		s.customFilterFiles,
+		}, s.customFilterFiles,
 	)
 }
 
@@ -420,8 +412,7 @@ func (s *server) customFilterHeadersRequestHandler(w http.ResponseWriter,
 			return s.customFilterFiles.serializeFilterHeaders(
 				w, cfgIndex, startIndex, endIndex,
 			)
-		},
-		s.customFilterFiles.filterHeadersSize, s.customFilterFiles,
+		}, s.customFilterFiles.filterHeadersSize, s.customFilterFiles,
 	)
 }
 
@@ -446,15 +437,18 @@ func (s *server) filterSingleRequestHandler(w http.ResponseWriter,
 	if !s.lightMode && s.cFilterFiles.isStartupComplete() {
 		current := int64(s.cFilterFiles.getCurrentHeight())
 		if height > current {
-			sendError(w, status400, fmt.Errorf("start height %d "+
-				"is greater than current height %d", height,
-				current))
+			sendError(
+				w, status400, fmt.Errorf("start height %d "+
+					"is greater than current height %d", height,
+					current),
+			)
 			return
 		}
 
 		if filter, ok := s.cFilterFiles.filterAtHeight(
 			int32(height),
 		); ok {
+
 			sendRawBytes(w, filter, maxAgeMemory)
 			return
 		}
@@ -511,9 +505,11 @@ func (s *server) spTweaksRequestHandler(w http.ResponseWriter,
 
 	dustLimit := uint64(dust)
 	if !isValidSPTweakDustLimit(dustLimit) {
-		sendError(w, status400, fmt.Errorf("%w: %d, supported "+
-			"values: %v", errUnknownDustLimit, dust,
-			spTweakDustLimits))
+		sendError(
+			w, status400, fmt.Errorf("%w: %d, supported "+
+				"values: %v", errUnknownDustLimit, dust,
+				spTweakDustLimits),
+		)
 		return
 	}
 
@@ -524,13 +520,11 @@ func (s *server) spTweaksRequestHandler(w http.ResponseWriter,
 			return s.spTweakFiles.serializeSPTweaks(
 				w, dustLimit, startIndex, endIndex,
 			)
-		},
-		func(startIndex, endIndex int32) (int64, bool) {
+		}, func(startIndex, endIndex int32) (int64, bool) {
 			return s.spTweakFiles.spTweaksSize(
 				dustLimit, startIndex, endIndex,
 			)
-		},
-		s.spTweakFiles,
+		}, s.spTweakFiles,
 	)
 }
 
@@ -835,8 +829,9 @@ func (s *server) serveHeightBasedImport(w http.ResponseWriter,
 func (s *server) blockRequestHandler(w http.ResponseWriter, r *http.Request) {
 	blockHash, err := parseRequestParamChainHash(r, "hash")
 	if err != nil {
-		sendError(w, status400, fmt.Errorf("%w: %w",
-			errInvalidBlockHash, err))
+		sendError(w, status400, fmt.Errorf(
+			"%w: %w", errInvalidBlockHash, err,
+		))
 		return
 	}
 
@@ -854,8 +849,9 @@ func (s *server) blockSpentTxOutsRequestHandler(w http.ResponseWriter,
 
 	blockHash, err := parseRequestParamChainHash(r, "hash")
 	if err != nil {
-		sendError(w, status400, fmt.Errorf("%w: %w",
-			errInvalidBlockHash, err))
+		sendError(w, status400, fmt.Errorf(
+			"%w: %w", errInvalidBlockHash, err,
+		))
 		return
 	}
 
@@ -902,8 +898,10 @@ func (s *server) blockSpentTxOutsRequestHandler(w http.ResponseWriter,
 		body, _ := io.ReadAll(resp.Body)
 		log.Errorf("Error fetching spent tx outs from %s: %s",
 			url, string(body))
-		sendError(w, resp.StatusCode, fmt.Errorf("upstream error: "+
-			"code %d", resp.StatusCode))
+		sendError(
+			w, resp.StatusCode, fmt.Errorf("upstream error: "+
+				"code %d", resp.StatusCode),
+		)
 		return
 	}
 
@@ -913,8 +911,9 @@ func (s *server) blockSpentTxOutsRequestHandler(w http.ResponseWriter,
 func (s *server) headerRequestHandler(w http.ResponseWriter, r *http.Request) {
 	blockHash, err := parseRequestParamChainHash(r, "hash")
 	if err != nil {
-		sendError(w, status400, fmt.Errorf("%w: %w",
-			errInvalidBlockHash, err))
+		sendError(w, status400, fmt.Errorf(
+			"%w: %w", errInvalidBlockHash, err,
+		))
 		return
 	}
 
@@ -932,8 +931,9 @@ func (s *server) txOutProofRequestHandler(w http.ResponseWriter,
 
 	txHash, err := parseRequestParamChainHash(r, "txid")
 	if err != nil {
-		sendError(w, status400, fmt.Errorf("%w: %w", errInvalidTxHash,
-			err))
+		sendError(w, status400, fmt.Errorf(
+			"%w: %w", errInvalidTxHash, err,
+		))
 		return
 	}
 
@@ -974,8 +974,9 @@ func (s *server) txOutProofRequestHandler(w http.ResponseWriter,
 func (s *server) rawTxRequestHandler(w http.ResponseWriter, r *http.Request) {
 	txHash, err := parseRequestParamChainHash(r, "txid")
 	if err != nil {
-		sendError(w, status400, fmt.Errorf("%w: %w", errInvalidTxHash,
-			err))
+		sendError(w, status400, fmt.Errorf(
+			"%w: %w", errInvalidTxHash, err,
+		))
 		return
 	}
 
@@ -991,15 +992,17 @@ func (s *server) rawTxRequestHandler(w http.ResponseWriter, r *http.Request) {
 func (s *server) utxoRequestHandler(w http.ResponseWriter, r *http.Request) {
 	txHash, err := parseRequestParamChainHash(r, "txid")
 	if err != nil {
-		sendError(w, status400, fmt.Errorf("%w: %w",
-			errInvalidBlockHash, err))
+		sendError(w, status400, fmt.Errorf(
+			"%w: %w", errInvalidBlockHash, err,
+		))
 		return
 	}
 
 	vOut, err := parseRequestParamInt64(r, "vout")
 	if err != nil {
-		sendError(w, status400, fmt.Errorf("%w: %w",
-			errInvalidOutputIndex, err))
+		sendError(w, status400, fmt.Errorf(
+			"%w: %w", errInvalidOutputIndex, err,
+		))
 		return
 	}
 
@@ -1050,8 +1053,10 @@ func (s *server) utxoRequestHandler(w http.ResponseWriter, r *http.Request) {
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
 		log.Errorf("Error fetching utxo from %s: %s", url, string(body))
-		sendError(w, resp.StatusCode, fmt.Errorf("upstream error: "+
-			"code %d", resp.StatusCode))
+		sendError(
+			w, resp.StatusCode, fmt.Errorf("upstream error: "+
+				"code %d", resp.StatusCode),
+		)
 		return
 	}
 
@@ -1170,9 +1175,7 @@ func addCacheHeaders(w http.ResponseWriter, maxAge time.Duration) {
 		return
 	}
 
-	w.Header().Set(
-		HeaderCache, fmt.Sprintf("public, max-age=%d", secs),
-	)
+	w.Header().Set(HeaderCache, fmt.Sprintf("public, max-age=%d", secs))
 }
 
 // addCorsHeaders adds HTTP header fields that are required for Cross Origin

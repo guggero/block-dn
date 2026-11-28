@@ -105,9 +105,7 @@ func defaultReorgTestParams() reorgTestParams {
 // server with the given small file/depth params and returns a testContext
 // pointing at them. The server is reachable at ctx.server.listenAddr and is
 // stopped via t.Cleanup.
-func startReorgTestServer(t *testing.T,
-	params reorgTestParams) *testContext {
-
+func startReorgTestServer(t *testing.T, params reorgTestParams) *testContext {
 	// Re-enable Taproot from genesis on regtest so the SP indexer has
 	// something to do; matches TestBlockDN's setup.
 	TaprootActivationHeights[chaincfg.RegressionNetParams.Net] = 1
@@ -117,11 +115,10 @@ func startReorgTestServer(t *testing.T,
 	listenAddr := fmt.Sprintf("127.0.0.1:%d", port.NextAvailablePort())
 
 	srv := newServer(
-		false, true, true, dataDir, listenAddr, &backendCfg,
-		"regtest", unittest.NetParams, params.reOrgSafeDepth,
+		false, true, true, dataDir, listenAddr, &backendCfg, "regtest",
+		unittest.NetParams, params.reOrgSafeDepth,
 		params.headersPerFile, params.filtersPerFile,
-		params.spTweaksPerFile, defaultReadTimeout,
-		defaultWriteTimeout,
+		params.spTweaksPerFile, defaultReadTimeout, defaultWriteTimeout,
 	)
 	ctx := &testContext{
 		miner:   miner,
@@ -206,8 +203,7 @@ func TestReorgSafeSealing(t *testing.T) {
 	// Account for the blocks setupBackend mines during startup (covered
 	// by totalStartupBlocks); we only need to mine the delta.
 	delta := preSealTarget - int32(totalStartupBlocks)
-	require.Positive(t, delta, "test setup mines too many startup "+
-		"blocks")
+	require.Positive(t, delta, "test setup mines too many startup blocks")
 	_ = ctx.miner.MineEmptyBlocks(int(delta))
 	ctx.waitBackendSync(t)
 	waitForCurrentHeight(t, ctx.server.headerFiles, preSealTarget)
@@ -217,10 +213,15 @@ func TestReorgSafeSealing(t *testing.T) {
 	firstFile := fmt.Sprintf(HeaderFileNamePattern,
 		filepath.Join(ctx.server.baseDir, HeaderFileDir),
 		int64(0), int64(params.headersPerFile-1))
-	require.NoFileExists(t, firstFile, "file %s exists but boundary "+
-		"hasn't crossed safe depth yet", firstFile)
-	require.EqualValues(t, -1, ctx.server.headerFiles.getLastSealedHeight(),
-		"lastSealedHeight should still be -1")
+	require.NoFileExists(
+		t, firstFile,
+		"file %s exists but boundary hasn't crossed safe depth yet",
+		firstFile,
+	)
+	require.EqualValues(
+		t, -1, ctx.server.headerFiles.getLastSealedHeight(),
+		"lastSealedHeight should still be -1",
+	)
 
 	// The /headers/import/<headersPerFile> endpoint should serve the
 	// first headersPerFile headers from memory, with memory-tier cache
@@ -230,12 +231,15 @@ func TestReorgSafeSealing(t *testing.T) {
 		t, importPath, ctx.server.listenAddr,
 	)
 	require.Equal(t, http.StatusOK, status)
-	require.Equal(t, cacheMemory, headers.Get(HeaderCache),
+	require.Equal(
+		t, cacheMemory, headers.Get(HeaderCache),
 		"pre-seal: import endpoint must use memory-tier cache "+
-			"(response is still mutable until seal)")
+			"(response is still mutable until seal)",
+	)
 
-	expectedLen := importMetadataSize + int(params.headersPerFile)*
-		headerSize
+	expectedLen := importMetadataSize +
+		int(params.headersPerFile)*
+			headerSize
 	require.Lenf(t, bodyBefore, expectedLen, "pre-seal body length "+
 		"mismatch")
 
@@ -244,13 +248,12 @@ func TestReorgSafeSealing(t *testing.T) {
 	more := int32(params.reOrgSafeDepth) + 1
 	_ = ctx.miner.MineEmptyBlocks(int(more))
 	ctx.waitBackendSync(t)
-	waitForSealedHeight(
-		t, ctx.server.headerFiles, params.headersPerFile-1,
-	)
+	waitForSealedHeight(t, ctx.server.headerFiles, params.headersPerFile-1)
 
 	// The file must now exist on disk.
-	require.FileExists(t, firstFile, "file %s should be sealed by now",
-		firstFile)
+	require.FileExists(
+		t, firstFile, "file %s should be sealed by now", firstFile,
+	)
 
 	// And the same import URL must return byte-identical content but with
 	// disk-tier cache headers including stale-while-revalidate (and NO
@@ -259,15 +262,21 @@ func TestReorgSafeSealing(t *testing.T) {
 		t, importPath, ctx.server.listenAddr,
 	)
 	require.Equal(t, http.StatusOK, status)
-	require.Equal(t, bodyBefore, bodyAfter, "post-seal body must be "+
-		"byte-identical to pre-seal body (same logical content)")
-	require.Equal(t, cacheDisk, headers.Get(HeaderCache),
-		"post-seal: import endpoint must use disk-tier cache")
-	require.NotContains(t, headers.Get(HeaderCache), "immutable",
+	require.Equal(
+		t, bodyBefore, bodyAfter,
+		"post-seal body must be byte-identical to pre-seal body (same "+
+			"logical content)",
+	)
+	require.Equal(
+		t, cacheDisk, headers.Get(HeaderCache),
+		"post-seal: import endpoint must use disk-tier cache",
+	)
+	require.NotContains(
+		t, headers.Get(HeaderCache), "immutable",
 		"post-seal: must not advertise immutable (deep reorgs can "+
-			"still invalidate the file)")
-	require.Contains(t, headers.Get(HeaderCache),
-		"stale-while-revalidate")
+			"still invalidate the file)",
+	)
+	require.Contains(t, headers.Get(HeaderCache), "stale-while-revalidate")
 
 	// Spot-check the import metadata at the head of the response — the
 	// network magic, version, file type and start-height bytes.
@@ -285,16 +294,20 @@ func TestReorgSafeSealing(t *testing.T) {
 	singlePath := fmt.Sprintf("headers/%d", params.headersPerFile)
 	_, headers, status = fetchURL(t, singlePath, ctx.server.listenAddr)
 	require.Equal(t, http.StatusOK, status)
-	require.Equal(t, cacheMemory, headers.Get(HeaderCache),
+	require.Equal(
+		t, cacheMemory, headers.Get(HeaderCache),
 		"single-file endpoint above lastSealedHeight must be "+
-			"memory-tier")
+			"memory-tier",
+	)
 
 	// Request the sealed file (heights 0 .. headersPerFile - 1).
 	singlePath = "headers/0"
 	_, headers, status = fetchURL(t, singlePath, ctx.server.listenAddr)
 	require.Equal(t, http.StatusOK, status)
-	require.Equal(t, cacheDisk, headers.Get(HeaderCache),
-		"single-file endpoint at sealed boundary must be disk-tier")
+	require.Equal(
+		t, cacheDisk, headers.Get(HeaderCache),
+		"single-file endpoint at sealed boundary must be disk-tier",
+	)
 }
 
 // TestReorgShallowRollback verifies that when bitcoind reorgs within the
@@ -317,9 +330,7 @@ func TestReorgShallowRollback(t *testing.T) {
 
 	ctx.waitBackendSync(t)
 	ctx.waitFilesSync(t)
-	waitForSealedHeight(
-		t, ctx.server.headerFiles, params.headersPerFile-1,
-	)
+	waitForSealedHeight(t, ctx.server.headerFiles, params.headersPerFile-1)
 
 	// Snapshot the sealed file's bytes and modification time so we can
 	// later prove the disk file was untouched by the reorg.
@@ -365,13 +376,17 @@ func TestReorgShallowRollback(t *testing.T) {
 	// mtime.
 	sealedAfter, err := os.ReadFile(sealedPath)
 	require.NoError(t, err)
-	require.Equal(t, sealedBefore, sealedAfter, "sealed file was "+
-		"rewritten during reorg — reorg-safe invariant violated")
+	require.Equal(
+		t, sealedBefore, sealedAfter,
+		"sealed file was rewritten during reorg — reorg-safe "+
+			"invariant violated",
+	)
 	sealedStatAfter, err := os.Stat(sealedPath)
 	require.NoError(t, err)
-	require.Equal(t, sealedStatBefore.ModTime(),
-		sealedStatAfter.ModTime(),
-		"sealed file mtime changed during reorg")
+	require.Equal(
+		t, sealedStatBefore.ModTime(), sealedStatAfter.ModTime(),
+		"sealed file mtime changed during reorg",
+	)
 
 	// The server's status endpoint should now report the new chain's
 	// tip hash, not the abandoned tip.
@@ -387,8 +402,10 @@ func TestReorgShallowRollback(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, resp.Body.Close())
 	require.NoError(t, json.Unmarshal(statusBody, &status))
-	require.Equal(t, newTipHash.String(), status.BestBlockHash,
-		"status should reflect post-reorg tip")
+	require.Equal(
+		t, newTipHash.String(), status.BestBlockHash,
+		"status should reflect post-reorg tip",
+	)
 }
 
 // TestReorgDeepFailsFast verifies that a reorg back past lastSealedHeight is
@@ -405,9 +422,7 @@ func TestReorgDeepFailsFast(t *testing.T) {
 	_ = ctx.miner.MineEmptyBlocks(int(delta))
 	ctx.waitBackendSync(t)
 	ctx.waitFilesSync(t)
-	waitForSealedHeight(
-		t, ctx.server.headerFiles, params.headersPerFile-1,
-	)
+	waitForSealedHeight(t, ctx.server.headerFiles, params.headersPerFile-1)
 
 	sealedPath := fmt.Sprintf(HeaderFileNamePattern,
 		filepath.Join(ctx.server.baseDir, HeaderFileDir),
@@ -440,12 +455,17 @@ func TestReorgDeepFailsFast(t *testing.T) {
 	// of them can be the first to report.
 	select {
 	case err := <-ctx.server.errs.ChanOut():
-		require.ErrorIs(t, err, errDeepReorg,
-			"expected errDeepReorg, got %v", err)
+		require.ErrorIs(
+			t, err, errDeepReorg, "expected errDeepReorg, got %v",
+			err,
+		)
+
 	case <-time.After(syncTimeout):
-		t.Fatal("server did not surface a deep-reorg error within " +
-			"the timeout — sealed files may have been silently " +
-			"rewritten")
+		t.Fatal(
+			"server did not surface a deep-reorg error within the " +
+				"timeout — sealed files may have been " +
+				"silently rewritten",
+		)
 	}
 
 	// Verify the sealed file is untouched. This is the load-bearing
@@ -453,11 +473,14 @@ func TestReorgDeepFailsFast(t *testing.T) {
 	// have been clobbered.
 	sealedAfter, err := os.ReadFile(sealedPath)
 	require.NoError(t, err)
-	require.Equal(t, sealedBefore, sealedAfter,
-		"sealed file was rewritten during deep reorg!")
+	require.Equal(
+		t, sealedBefore, sealedAfter,
+		"sealed file was rewritten during deep reorg!",
+	)
 	sealedStatAfter, err := os.Stat(sealedPath)
 	require.NoError(t, err)
-	require.Equal(t, sealedStatBefore.ModTime(),
-		sealedStatAfter.ModTime(),
-		"sealed file mtime changed during deep reorg")
+	require.Equal(
+		t, sealedStatBefore.ModTime(), sealedStatAfter.ModTime(),
+		"sealed file mtime changed during deep reorg",
+	)
 }

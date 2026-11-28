@@ -38,7 +38,9 @@ func TestListFiles_EmptyAndSorted(t *testing.T) {
 
 	files, err = listFiles(dir, HeaderFileSuffix)
 	require.NoError(t, err)
-	require.Len(t, files, 4) // three real + one junk that happens to end in .header
+
+	// Three real + one junk that happens to end in .header.
+	require.Len(t, files, 4)
 	require.Contains(t, files[0], "block-0000000-0000099.header")
 	require.Contains(t, files[1], "block-0000100-0000199.header")
 	require.Contains(t, files[2], "block-0000200-0000299.header")
@@ -49,12 +51,12 @@ func TestListFiles_EmptyAndSorted(t *testing.T) {
 func TestLastFile_Empty(t *testing.T) {
 	dir := t.TempDir()
 
-	last, err := lastFile(
-		dir, HeaderFileSuffix, headerFileNameExtractRegex,
-	)
+	last, err := lastFile(dir, HeaderFileSuffix, headerFileNameExtractRegex)
 	require.NoError(t, err)
-	require.EqualValues(t, 0, last,
-		"empty directory should return 0 (sentinel for 'no files')")
+	require.EqualValues(
+		t, 0, last,
+		"empty directory should return 0 (sentinel for 'no files')",
+	)
 }
 
 func TestLastFile_HappyPath(t *testing.T) {
@@ -63,9 +65,7 @@ func TestLastFile_HappyPath(t *testing.T) {
 	touch(t, filepath.Join(dir, "block-0000100-0000199.header"))
 	touch(t, filepath.Join(dir, "block-0000200-0000299.header"))
 
-	last, err := lastFile(
-		dir, HeaderFileSuffix, headerFileNameExtractRegex,
-	)
+	last, err := lastFile(dir, HeaderFileSuffix, headerFileNameExtractRegex)
 	require.NoError(t, err)
 	require.EqualValues(t, 299, last)
 }
@@ -79,9 +79,7 @@ func TestLastFile_MismatchedRegexReturnsError(t *testing.T) {
 	// would otherwise re-mine the entire chain over an unparseable file.
 	touch(t, filepath.Join(dir, "garbage.header"))
 
-	_, err := lastFile(
-		dir, HeaderFileSuffix, headerFileNameExtractRegex,
-	)
+	_, err := lastFile(dir, HeaderFileSuffix, headerFileNameExtractRegex)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "error extracting number")
 }
@@ -90,13 +88,12 @@ func TestLastFile_DifferentSuffixes(t *testing.T) {
 	dir := t.TempDir()
 	touch(t, filepath.Join(dir, "block-0000000-0001999.cfilter"))
 	touch(t, filepath.Join(dir, "block-0002000-0003999.cfilter"))
+
 	// A header file in the same directory must NOT confuse the cfilter
 	// lookup, even though the prefix matches.
 	touch(t, filepath.Join(dir, "block-0000000-0009999.header"))
 
-	last, err := lastFile(
-		dir, FilterFileSuffix, filterFileNameExtractRegex,
-	)
+	last, err := lastFile(dir, FilterFileSuffix, filterFileNameExtractRegex)
 	require.NoError(t, err)
 	require.EqualValues(t, 3999, last)
 }

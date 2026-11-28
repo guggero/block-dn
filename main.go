@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	version = "1.4.5"
+	version = "1.4.6"
 
 	defaultListenPort = 8080
 
@@ -207,46 +207,54 @@ func main() {
 		DisableAutoGenTag: true,
 	}
 	cc.cmd.PersistentFlags().BoolVar(
-		&cc.testnet, "testnet", false, "Indicates if testnet "+
-			"parameters should be used",
+		&cc.testnet, "testnet", false,
+		"Indicates if testnet parameters should be used",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
-		&cc.testnet4, "testnet4", false, "Indicates if testnet4 "+
-			"parameters should be used",
+		&cc.testnet4, "testnet4", false,
+		"Indicates if testnet4 parameters should be used",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
-		&cc.regtest, "regtest", false, "Indicates if regtest "+
-			"parameters should be used",
+		&cc.testnet5, "testnet5", false,
+		"Indicates if testnet5 parameters should be used",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
-		&cc.signet, "signet", false, "Indicates if signet "+
-			"parameters should be used",
+		&cc.regtest, "regtest", false,
+		"Indicates if regtest parameters should be used",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
-		&cc.lightMode, "light-mode", false, "Indicates if the "+
-			"server should run in light mode which creates no "+
-			"files on disk and therefore requires zero disk "+
-			"space; but only the status and block endpoints are "+
-			"available in this mode",
+		&cc.signet, "signet", false,
+		"Indicates if signet parameters should be used",
+	)
+	cc.cmd.PersistentFlags().BoolVar(
+		&cc.mutinynet, "mutinynet", false,
+		"Indicates if mutinynet parameters should be used",
+	)
+	cc.cmd.PersistentFlags().BoolVar(
+		&cc.lightMode, "light-mode", false,
+		"Indicates if the server should run in light mode which "+
+			"creates no files on disk and therefore requires zero "+
+			"disk space; but only the status and block endpoints "+
+			"are available in this mode",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
 		&cc.indexSPTweakData, "index-sp-tweak-data", false,
 		"Indicates if the server should index BIP-0352 Silent "+
 			"Payments tweak data that allows light clients to "+
-			"scan the chain for inbound SP more efficiently; "+
-			"the tweaks are served as binary files at four dust "+
+			"scan the chain for inbound SP more efficiently; the "+
+			"tweaks are served as binary files at four dust "+
 			"filter levels (0, 600, 1000 and 3750 sats); this "+
-			"requires every block since the activation of "+
-			"Taproot to be indexed which may take a while; "+
-			"requires bitcoind v30.0 or later with the REST API "+
-			"enabled (rest=1)",
+			"requires every block since the activation of Taproot "+
+			"to be indexed which may take a while; requires "+
+			"bitcoind v30.0 or later with the REST API enabled "+
+			"(rest=1)",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
 		&cc.indexCustomFilters, "index-custom-filters", false,
-		"Indicates if the server should build custom compact "+
-			"filters: four output-type-restricted sets (segwit, "+
-			"p2wpkh, p2wsh, p2tr) plus an OP_RETURN data chunk "+
-			"set (opreturn-4x16); adds about 8 GB more data as of "+
+		"Indicates if the server should build custom compact filters: "+
+			"four output-type-restricted sets (segwit, p2wpkh, "+
+			"p2wsh, p2tr) plus an OP_RETURN data chunk set "+
+			"(opreturn-4x16); adds about 8 GB more data as of "+
 			"block 950k; requires bitcoind v30.0 or later with "+
 			"the REST API enabled (rest=1)",
 	)
@@ -255,30 +263,32 @@ func main() {
 		"Deprecated, has no effect",
 	)
 	_ = cc.cmd.PersistentFlags().MarkDeprecated(
-		"prev-out-cache-size-mib", "previous outputs are now fetched "+
-			"from bitcoind directly through the getblock RPC, so "+
-			"no cache is needed anymore",
+		"prev-out-cache-size-mib",
+		"previous outputs are now fetched from bitcoind directly "+
+			"through the getblock RPC, so no cache is needed "+
+			"anymore",
 	)
 	cc.cmd.PersistentFlags().StringVar(
-		&cc.baseDir, "base-dir", "", "The base directory "+
-			"where the generated files will be stored",
+		&cc.baseDir, "base-dir", "",
+		"The base directory where the generated files will be stored",
 	)
 	cc.cmd.PersistentFlags().StringVar(
-		&cc.logDir, "log-dir", workDir, "The log directory where the "+
-			"log file will be written",
+		&cc.logDir, "log-dir", workDir,
+		"The log directory where the log file will be written",
 	)
 	cc.cmd.PersistentFlags().StringVar(
-		&cc.logLevel, "log-level", "info", "The log level for the "+
-			"logger: debug, info, warn, error, critical",
+		&cc.logLevel, "log-level", "info",
+		"The log level for the logger: debug, info, warn, error, "+
+			"critical",
 	)
 	cc.cmd.PersistentFlags().StringVar(
-		&cc.indexPage, "index-page", "", "Full path to the index.html "+
-			"that should be used instead of the default one that "+
-			"comes with the project",
+		&cc.indexPage, "index-page", "",
+		"Full path to the index.html that should be used instead of "+
+			"the default one that comes with the project",
 	)
 	cc.cmd.PersistentFlags().StringVar(
-		&cc.listenAddr, "listen-addr", cc.listenAddr, "The local "+
-			"host:port to listen on",
+		&cc.listenAddr, "listen-addr", cc.listenAddr,
+		"The local host:port to listen on",
 	)
 	cc.cmd.PersistentFlags().StringVar(
 		&cc.bitcoindConfig.Host, "bitcoind-host", "localhost:8332",
@@ -295,8 +305,8 @@ func main() {
 	cc.cmd.PersistentFlags().Uint32VarP(
 		&cc.reOrgSafeDepth, "reorg-safe-depth", "",
 		defaultMainnetReOrgSafeDepth,
-		"The number of blocks to wait before considering a block "+
-			"safe from re-orgs",
+		"The number of blocks to wait before considering a block safe "+
+			"from re-orgs",
 	)
 	cc.cmd.PersistentFlags().DurationVar(
 		&cc.readTimeout, "read-timeout", defaultReadTimeout,

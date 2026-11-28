@@ -26,10 +26,12 @@ const (
 	memoryFilterHeadersRoute = "filter-headers"
 )
 
-// memoryFetchTimeout bounds one in-memory range fetch from the running
-// server; even the largest possible response (a full header range) is only a
-// few MiB served from memory, so this is generous.
-var memoryFetchTimeout = 30 * time.Second
+var (
+	// memoryFetchTimeout bounds one in-memory range fetch from the running
+	// server; even the largest possible response (a full header range) is
+	// only a few MiB served from memory, so this is generous.
+	memoryFetchTimeout = 30 * time.Second
+)
 
 // newVerifyCommand creates the "verify" subcommand: an integrity check of
 // all sealed files against each other and the backend chain, with an
@@ -63,8 +65,8 @@ func newVerifyCommand(cc *mainCommand) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(
-		&fix, "fix", false, "Regenerate corrupt files in place "+
-			"from the backend",
+		&fix, "fix", false,
+		"Regenerate corrupt files in place from the backend",
 	)
 
 	return cmd
@@ -151,8 +153,10 @@ func runVerify(cc *mainCommand, fix bool) error {
 		for _, f := range v.fixedFiles {
 			fmt.Printf("  %s\n", f)
 		}
-		fmt.Println("remember to purge the CDN cache for the " +
-			"corresponding URLs")
+		fmt.Println(
+			"remember to purge the CDN cache for the " +
+				"corresponding URLs",
+		)
 	}
 	if len(v.badFiles) > 0 {
 		return fmt.Errorf("%d corrupt file(s) found: %v",
@@ -196,6 +200,7 @@ func (v *verifier) verifyHeaderFiles() error {
 		if err := v.verifyFilterHeaderAnchor(
 			fhName, start, end,
 		); err != nil {
+
 			return err
 		}
 	}
@@ -338,9 +343,7 @@ func (v *verifier) verifyFilterHeaderAnchor(name string, start,
 // anchor at the backend too. --fix can't repair this range — a divergence
 // means the server ingested a block that was later reorged away, and only a
 // restart (which re-indexes the unsealed range) heals its memory.
-func (v *verifier) verifyMemoryTail(start int32,
-	running chainhash.Hash) error {
-
+func (v *verifier) verifyMemoryTail(start int32, running chainhash.Hash) error {
 	headerData, err := v.fetchInMemory(memoryHeadersRoute, start)
 	if err != nil {
 		return err
@@ -388,8 +391,10 @@ func (v *verifier) verifyMemoryTail(start int32,
 	}
 
 	if v.fix && len(v.badFiles) > numBad {
-		fmt.Println("in-memory data can't be fixed; restart the " +
-			"block-dn server to re-index the unsealed range")
+		fmt.Println(
+			"in-memory data can't be fixed; restart the block-dn " +
+				"server to re-index the unsealed range",
+		)
 	}
 
 	return nil
@@ -591,9 +596,7 @@ func (v *verifier) checkFilterChain(filters [][]byte, start,
 
 	for _, filter := range filters {
 		filterHash := chainhash.DoubleHashH(filter)
-		prev = chainhash.DoubleHashH(
-			append(filterHash[:], prev[:]...),
-		)
+		prev = chainhash.DoubleHashH(append(filterHash[:], prev[:]...))
 	}
 	if prev != want {
 		return fmt.Errorf("filter chain does not close against the " +
@@ -798,8 +801,7 @@ func (v *verifier) readFilterFile(name string) ([][]byte, error) {
 // height's record via writeRecord into a temp file that atomically replaces
 // the corrupt one.
 func (v *verifier) regenerate(name string, start, end int32,
-	writeRecord func(w *os.File, height int32) error,
-	kind string) error {
+	writeRecord func(w *os.File, height int32) error, kind string) error {
 
 	fmt.Printf("  regenerating %s %d-%d from the backend...\n", kind,
 		start, end)

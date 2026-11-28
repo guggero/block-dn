@@ -153,13 +153,19 @@ func TestSealReadyFiles_WriteErrorHaltsAndDoesNotAdvance(t *testing.T) {
 	err := p.sealReadyFiles()
 	require.ErrorIs(t, err, bang)
 	require.Len(t, *calls, 1)
-	require.False(t, (*calls)[0].pruned,
-		"prune must not run after a failed write")
-	require.EqualValues(t, -1, p.lastSealedHeight.Load(),
-		"lastSealedHeight must not advance after a failed write")
+	require.False(
+		t, (*calls)[0].pruned,
+		"prune must not run after a failed write",
+	)
+	require.EqualValues(
+		t, -1, p.lastSealedHeight.Load(),
+		"lastSealedHeight must not advance after a failed write",
+	)
 }
 
-func TestSealReadyFiles_SecondFileWriteErrorPreservesFirstAdvance(t *testing.T) {
+func TestSealReadyFiles_SecondFileWriteErrorPreservesFirstAdvance(
+	t *testing.T) {
+
 	// If the first file seals fine but the second fails, the first
 	// must remain promoted; only the second's lastSealedHeight bump is
 	// reverted (i.e., never happens).
@@ -176,12 +182,17 @@ func TestSealReadyFiles_SecondFileWriteErrorPreservesFirstAdvance(t *testing.T) 
 	err := p.sealReadyFiles()
 	require.Error(t, err)
 	require.Len(t, *calls, 2)
-	require.True(t, (*calls)[0].pruned,
-		"first file should have been pruned before the second tried")
-	require.False(t, (*calls)[1].pruned,
-		"second file's prune must not have run")
-	require.EqualValues(t, 99, p.lastSealedHeight.Load(),
-		"lastSealedHeight should reflect the one successful seal")
+	require.True(
+		t, (*calls)[0].pruned,
+		"first file should have been pruned before the second tried",
+	)
+	require.False(
+		t, (*calls)[1].pruned, "second file's prune must not have run",
+	)
+	require.EqualValues(
+		t, 99, p.lastSealedHeight.Load(),
+		"lastSealedHeight should reflect the one successful seal",
+	)
 }
 
 func TestUpdateCacheAndFiles_SealsDuringCatchUp(t *testing.T) {
