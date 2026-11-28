@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	version = "1.4.5"
+	version = "1.4.6"
 
 	defaultListenPort = 8080
 
@@ -215,12 +215,20 @@ func main() {
 		"Indicates if testnet4 parameters should be used",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
+		&cc.testnet5, "testnet5", false,
+		"Indicates if testnet5 parameters should be used",
+	)
+	cc.cmd.PersistentFlags().BoolVar(
 		&cc.regtest, "regtest", false,
 		"Indicates if regtest parameters should be used",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
 		&cc.signet, "signet", false,
 		"Indicates if signet parameters should be used",
+	)
+	cc.cmd.PersistentFlags().BoolVar(
+		&cc.mutinynet, "mutinynet", false,
+		"Indicates if mutinynet parameters should be used",
 	)
 	cc.cmd.PersistentFlags().BoolVar(
 		&cc.lightMode, "light-mode", false,
