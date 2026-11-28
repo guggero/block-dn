@@ -1189,7 +1189,7 @@ func TestBlockDN(t *testing.T) {
 
 	testServer := newServer(
 		false, true, true, dataDir, listenAddr, &backendCfg,
-		unittest.NetParams, 6, DefaultRegtestHeadersPerFile,
+		"regtest", unittest.NetParams, 6, DefaultRegtestHeadersPerFile,
 		DefaultRegtestFiltersPerFile, DefaultRegtestSPTweaksPerFile,
 		defaultReadTimeout, defaultWriteTimeout,
 	)

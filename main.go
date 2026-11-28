@@ -37,17 +37,19 @@ var (
 )
 
 type mainCommand struct {
-	testnet  bool
-	testnet4 bool
-	testnet5 bool
-	regtest  bool
-	signet   bool
+	testnet   bool
+	testnet4  bool
+	testnet5  bool
+	regtest   bool
+	signet    bool
+	mutinynet bool
 
 	lightMode           bool
 	indexSPTweakData    bool
 	indexCustomFilters  bool
 	prevOutCacheSizeMiB uint16
 
+	chainName string
 	baseDir   string
 	logDir    string
 	logLevel  string
@@ -102,12 +104,20 @@ func (cc *mainCommand) resolveNetwork() (*chaincfg.Params, int32, int32,
 	case cc.signet:
 		chainParams = &chaincfg.SigNetParams
 
+	case cc.mutinynet:
+		chainParams = &chaincfg.SigNetParams
+		cc.chainName = "mutinynet"
+
 	case cc.regtest:
 		chainParams = &chaincfg.RegressionNetParams
 
 		headersPerFile = DefaultRegtestHeadersPerFile
 		filtersPerFile = DefaultRegtestFiltersPerFile
 		spTweaksPerFile = DefaultRegtestSPTweaksPerFile
+	}
+
+	if cc.chainName == "" {
+		cc.chainName = chainParams.Name
 	}
 
 	return chainParams, headersPerFile, filtersPerFile, spTweaksPerFile
@@ -163,8 +173,8 @@ func main() {
 			server := newServer(
 				cc.lightMode, cc.indexSPTweakData,
 				cc.indexCustomFilters, cc.baseDir,
-				cc.listenAddr, cc.bitcoindConfig, chainParams,
-				cc.reOrgSafeDepth, headersPerFile,
+				cc.listenAddr, cc.bitcoindConfig, cc.chainName,
+				chainParams, cc.reOrgSafeDepth, headersPerFile,
 				filtersPerFile, spTweaksPerFile,
 				cc.readTimeout, cc.writeTimeout,
 			)

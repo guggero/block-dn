@@ -43,6 +43,7 @@ type server struct {
 	baseDir            string
 	listenAddr         string
 	chainCfg           *rpcclient.ConnConfig
+	chainName          string
 	chainParams        *chaincfg.Params
 	reOrgSafeDepth     uint32
 	readTimeout        time.Duration
@@ -67,7 +68,7 @@ type server struct {
 }
 
 func newServer(lightMode, indexSPTweakData, indexCustomFilters bool, baseDir,
-	listenAddr string, chainCfg *rpcclient.ConnConfig,
+	listenAddr string, chainCfg *rpcclient.ConnConfig, chainName string,
 	chainParams *chaincfg.Params, reOrgSafeDepth uint32, headersPerFile,
 	filtersPerFile, spTweaksPerFile int32, readTimeout,
 	writeTimeout time.Duration) *server {
@@ -87,6 +88,7 @@ func newServer(lightMode, indexSPTweakData, indexCustomFilters bool, baseDir,
 		indexCustomFilters: indexCustomFilters,
 		baseDir:            baseDir,
 		listenAddr:         listenAddr,
+		chainName:          chainName,
 		chainCfg:           chainCfg,
 		chainParams:        chainParams,
 		reOrgSafeDepth:     reOrgSafeDepth,

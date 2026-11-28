@@ -118,10 +118,10 @@ func startReorgTestServer(t *testing.T,
 
 	srv := newServer(
 		false, true, true, dataDir, listenAddr, &backendCfg,
-		unittest.NetParams, params.reOrgSafeDepth,
+		"regtest", unittest.NetParams, params.reOrgSafeDepth,
 		params.headersPerFile, params.filtersPerFile,
-		params.spTweaksPerFile,
-		defaultReadTimeout, defaultWriteTimeout,
+		params.spTweaksPerFile, defaultReadTimeout,
+		defaultWriteTimeout,
 	)
 	ctx := &testContext{
 		miner:   miner,
