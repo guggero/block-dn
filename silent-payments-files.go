@@ -84,8 +84,8 @@ func isValidSPTweakDustLimit(dustLimit uint64) bool {
 // file, which makes every file (and range response) self-describing: the
 // network it belongs to, the format version, the file type, the height of
 // the first block it covers and the dust limit its tweaks are filtered by.
-func writeSPTweakFileHeader(w io.Writer, net wire.BitcoinNet,
-	startHeight int32, dustLimit uint64) error {
+func writeSPTweakFileHeader(w io.Writer, net wire.BitcoinNet, startHeight int32,
+	dustLimit uint64) error {
 
 	var header [spTweakFileHeaderSize]byte
 	binary.LittleEndian.PutUint32(header[0:4], uint32(net))

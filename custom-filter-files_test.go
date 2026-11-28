@@ -38,9 +38,8 @@ var (
 		[]byte{0x51, 0x20}, bytes.Repeat([]byte{0x03}, 32)...,
 	)
 	testScriptP2PKH = append(append(
-		[]byte{0x76, 0xa9, 0x14}, bytes.Repeat([]byte{0x04}, 20)...),
-		0x88, 0xac,
-	)
+		[]byte{0x76, 0xa9, 0x14}, bytes.Repeat([]byte{0x04}, 20)...,
+	), 0x88, 0xac)
 	testScriptOpReturn = []byte{0x6a, 0x02, 0x05, 0x05}
 
 	// A 16-byte OP_RETURN payload with distinct bytes, so every 4-byte
@@ -67,10 +66,9 @@ func TestOpReturnData(t *testing.T) {
 	require.Equal(t, []byte{0x05, 0x05}, opReturnData(testScriptOpReturn))
 
 	// Multiple data pushes are concatenated in script order.
-	require.Equal(
-		t, []byte{0x08, 0x09, 0x0a, 0x0b, 0x0c},
-		opReturnData(testScriptOpReturnMultiPush),
-	)
+	require.Equal(t, []byte{0x08, 0x09, 0x0a, 0x0b, 0x0c}, opReturnData(
+		testScriptOpReturnMultiPush,
+	))
 
 	// Non-OP_RETURN scripts, bare OP_RETURN without data, OP_RETURN
 	// followed by non-push opcodes and unparseable pushes all yield no
@@ -179,9 +177,7 @@ func TestBuildCustomFilters(t *testing.T) {
 		// The duplicate p2wpkh and OP_RETURN outputs must only count
 		// once, so the number of filter elements is the number of
 		// expected elements.
-		require.EqualValues(
-			t, len(expected), filters[i].N(), cfg.name,
-		)
+		require.EqualValues(t, len(expected), filters[i].N(), cfg.name)
 
 		for _, probe := range probes {
 			match, err := filters[i].Match(key, probe)
@@ -193,10 +189,8 @@ func TestBuildCustomFilters(t *testing.T) {
 					shouldMatch = true
 				}
 			}
-			require.Equalf(
-				t, shouldMatch, match, "config %s, probe %x",
-				cfg.name, probe,
-			)
+			require.Equalf(t, shouldMatch, match, "config %s, "+
+				"probe %x", cfg.name, probe)
 		}
 	}
 
@@ -271,9 +265,7 @@ func TestCustomFilterFilesUpdate(t *testing.T) {
 		PkScript: testScriptOpReturnLong,
 	}, 2)
 
-	minedBlocks := miner.MineBlocksAndAssertNumTxes(
-		1, len(spendScripts)+1,
-	)
+	minedBlocks := miner.MineBlocksAndAssertNumTxes(1, len(spendScripts)+1)
 	spendHeight := int32(initialBlocks + 1)
 	waitBackendSync(t, backend, miner)
 	waitForTargetHeight(t, &wg, cf, spendHeight)
@@ -334,8 +326,7 @@ func TestCustomFilterFilesUpdate(t *testing.T) {
 		absent := bytes.Repeat([]byte{0xff}, 4)
 		match, err := filter.Match(key, absent)
 		require.NoError(t, err)
-		require.Falsef(t, match, "config %s, data %x", cfg.name,
-			absent)
+		require.Falsef(t, match, "config %s, data %x", cfg.name, absent)
 	}
 
 	// Cross-check against the backend: bitcoind's basic filter for the
@@ -404,7 +395,10 @@ func checkCustomFilterFiles(t *testing.T, dataDir string, filterEnd,
 		filterDir := filepath.Join(dataDir, customFilterDir(cfg.name))
 		headerDir := filepath.Join(dataDir, customHeaderDir(cfg.name))
 
-		for fileStart := int32(0); fileStart < filterEnd; fileStart += customBlocksPerFile {
+		for fileStart := int32(
+			0,
+		); fileStart < filterEnd; fileStart += customBlocksPerFile {
+
 			filterFile := fmt.Sprintf(
 				FilterFileNamePattern, filterDir, fileStart,
 				fileStart+customBlocksPerFile-1,
@@ -414,7 +408,10 @@ func checkCustomFilterFiles(t *testing.T, dataDir string, filterEnd,
 			require.Positive(t, info.Size())
 		}
 
-		for fileStart := int32(0); fileStart < headerEnd; fileStart += customHeadersPerFile {
+		for fileStart := int32(
+			0,
+		); fileStart < headerEnd; fileStart += customHeadersPerFile {
+
 			checkFile(t, fmt.Sprintf(
 				FilterHeaderFileNamePattern, headerDir,
 				fileStart, fileStart+customHeadersPerFile-1,
@@ -443,7 +440,10 @@ func verifyCustomFilterChain(t *testing.T, dataDir, name string,
 	var prevHeader chainhash.Hash
 	expected := make([]chainhash.Hash, 0, endHeight+1)
 	filterDir := filepath.Join(dataDir, customFilterDir(name))
-	for fileStart := int32(0); fileStart < endHeight; fileStart += customBlocksPerFile {
+	for fileStart := int32(
+		0,
+	); fileStart < endHeight; fileStart += customBlocksPerFile {
+
 		filterFile, err := os.Open(fmt.Sprintf(
 			FilterFileNamePattern, filterDir, fileStart,
 			fileStart+customBlocksPerFile-1,
@@ -452,8 +452,7 @@ func verifyCustomFilterChain(t *testing.T, dataDir, name string,
 
 		for range customBlocksPerFile {
 			filterBytes, err := wire.ReadVarBytes(
-				filterFile, 0, wire.MaxMessagePayload,
-				"filter",
+				filterFile, 0, wire.MaxMessagePayload, "filter",
 			)
 			require.NoError(t, err)
 
@@ -470,7 +469,10 @@ func verifyCustomFilterChain(t *testing.T, dataDir, name string,
 
 	// Then compare them against the contents of the sealed header files.
 	headerDir := filepath.Join(dataDir, customHeaderDir(name))
-	for fileStart := int32(0); fileStart < endHeight; fileStart += customHeadersPerFile {
+	for fileStart := int32(
+		0,
+	); fileStart < endHeight; fileStart += customHeadersPerFile {
+
 		headerBytes, err := os.ReadFile(fmt.Sprintf(
 			FilterHeaderFileNamePattern, headerDir, fileStart,
 			fileStart+customHeadersPerFile-1,

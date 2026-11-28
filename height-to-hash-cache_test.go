@@ -44,7 +44,7 @@ func TestHeightToHashCache(t *testing.T) {
 		hash, ok := c.heightToHash[height]
 
 		if expectedHashStr == "" {
-			require.False(
+			require.Falsef(
 				t, ok, "expected no hash for height %d", height,
 			)
 

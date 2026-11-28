@@ -56,15 +56,11 @@ func TestParseSpentTxOuts(t *testing.T) {
 	}, parsed)
 
 	// Trailing data must be rejected.
-	_, err = parseSpentTxOuts(
-		bytes.NewReader(append(buf.Bytes(), 0x00)),
-	)
+	_, err = parseSpentTxOuts(bytes.NewReader(append(buf.Bytes(), 0x00)))
 	require.ErrorContains(t, err, "trailing data")
 
 	// Truncated data must be rejected.
-	_, err = parseSpentTxOuts(
-		bytes.NewReader(buf.Bytes()[:buf.Len()-1]),
-	)
+	_, err = parseSpentTxOuts(bytes.NewReader(buf.Bytes()[:buf.Len()-1]))
 	require.Error(t, err)
 
 	// An absurdly high tx count must be rejected before any allocation.
@@ -106,13 +102,9 @@ func TestBlockPrevOutFetcher(t *testing.T) {
 
 		require.Len(t, actual.txs, len(rpcBlock.txs))
 		for idx, tx := range rpcBlock.txs {
-			require.Equal(
-				t, tx.TxHash(), actual.txs[idx].TxHash(),
-			)
+			require.Equal(t, tx.TxHash(), actual.txs[idx].TxHash())
 		}
-		require.Equal(
-			t, rpcBlock.prevOutScripts, actual.prevOutScripts,
-		)
+		require.Equal(t, rpcBlock.prevOutScripts, actual.prevOutScripts)
 	}
 
 	// The test harness starts bitcoind with -rest, so the fetcher must
@@ -306,9 +298,11 @@ func TestBlockPrefetcherFailedPrefetch(t *testing.T) {
 
 	h.Lock()
 	defer h.Unlock()
-	require.Equal(t, 2, h.fetches[*h.hashAt(2)],
+	require.Equal(
+		t, 2, h.fetches[*h.hashAt(2)],
 		"height 2 must have been fetched again after the failed "+
-			"prefetch")
+			"prefetch",
+	)
 }
 
 // TestVerifyPrevOutBackendVersion pins the minimum backend version required

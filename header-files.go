@@ -13,13 +13,17 @@ import (
 	"github.com/btcsuite/btcd/wire/v2"
 )
 
-// errDeepReorg signals that bitcoind reorganized past block-dn's reorg-safe
-// depth — i.e., past the highest block already written to disk. Recovering
-// would require rewriting an "immutable" file, so the producer refuses and
-// asks the server to shut down. Operators can bump --reorg-safe-depth,
-// regenerate, and restart.
-var errDeepReorg = errors.New("reorg deeper than --reorg-safe-depth; " +
-	"refusing to rewrite sealed files")
+var (
+	// errDeepReorg signals that bitcoind reorganized past block-dn's
+	// reorg-safe depth — i.e., past the highest block already written to
+	// disk. Recovering would require rewriting an "immutable" file, so the
+	// producer refuses and asks the server to shut down. Operators can bump
+	// --reorg-safe-depth, regenerate, and restart.
+	errDeepReorg = errors.New(
+		"reorg deeper than --reorg-safe-depth; refusing to rewrite " +
+			"sealed files",
+	)
+)
 
 type headerFiles struct {
 	producerBase
@@ -30,7 +34,8 @@ type headerFiles struct {
 
 func newHeaderFiles(headersPerFile, reOrgSafeDepth int32,
 	chain *rpcclient.Client, quit <-chan struct{}, baseDir string,
-	chainParams *chaincfg.Params, h2hCache *heightToHashCache) *headerFiles {
+	chainParams *chaincfg.Params,
+	h2hCache *heightToHashCache) *headerFiles {
 
 	hf := &headerFiles{
 		headers:       make(map[int32]*wire.BlockHeader),
@@ -113,7 +118,10 @@ func (h *headerFiles) writeSealedFile(fileStart, fileEnd int32) error {
 
 	headerFileName := fmt.Sprintf(HeaderFileNamePattern, headerDir,
 		fileStart, fileEnd)
-	if err := h.writeHeaders(headerFileName, fileStart, fileEnd); err != nil {
+	if err := h.writeHeaders(
+		headerFileName, fileStart, fileEnd,
+	); err != nil {
+
 		return err
 	}
 

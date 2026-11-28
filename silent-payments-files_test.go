@@ -277,9 +277,7 @@ func TestSilentPaymentsDetection(t *testing.T) {
 	// value must reflect the 250k sat taproot output, so the tweak is
 	// present in every dust filter level.
 	require.Len(t, blockData, 1)
-	require.GreaterOrEqual(
-		t, blockData[0].maxValue, uint64(250_000),
-	)
+	require.GreaterOrEqual(t, blockData[0].maxValue, uint64(250_000))
 
 	txData, err := btcec.ParsePubKey(blockData[0].tweak[:])
 	require.NoError(t, err)

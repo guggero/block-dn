@@ -148,8 +148,9 @@ func TestCheckImportPreconditions(t *testing.T) {
 		rec := httptest.NewRecorder()
 		require.False(t, s.checkImportPreconditions(rec))
 		require.Equal(t, 503, rec.Code)
-		require.Contains(t, rec.Body.String(),
-			errUnavailableInLightMode.Error())
+		require.Contains(
+			t, rec.Body.String(), errUnavailableInLightMode.Error(),
+		)
 	})
 
 	t.Run("startup-not-complete rejected", func(t *testing.T) {
@@ -162,8 +163,9 @@ func TestCheckImportPreconditions(t *testing.T) {
 		rec := httptest.NewRecorder()
 		require.False(t, s.checkImportPreconditions(rec))
 		require.Equal(t, 503, rec.Code)
-		require.Contains(t, rec.Body.String(),
-			errStillStartingUp.Error())
+		require.Contains(
+			t, rec.Body.String(), errStillStartingUp.Error(),
+		)
 	})
 
 	t.Run("ready returns true", func(t *testing.T) {
@@ -175,6 +177,7 @@ func TestCheckImportPreconditions(t *testing.T) {
 		}
 		rec := httptest.NewRecorder()
 		require.True(t, s.checkImportPreconditions(rec))
+
 		// Default Code is 200 when WriteHeader hasn't been called.
 		require.Equal(t, 200, rec.Code)
 		require.Empty(t, rec.Body.String())
@@ -243,10 +246,9 @@ func TestFilterSingleMemoryPath(t *testing.T) {
 		require.Equal(t, 200, rec.Code)
 		require.Equal(t, filterBytes, rec.Body.Bytes())
 		require.Equal(t, "4", rec.Header().Get("Content-Length"))
-		require.Equal(
-			t, "public, max-age=60",
-			rec.Header().Get(HeaderCache),
-		)
+		require.Equal(t, "public, max-age=60", rec.Header().Get(
+			HeaderCache,
+		))
 		require.Equal(t, "*", rec.Header().Get(HeaderCORS))
 	})
 

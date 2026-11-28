@@ -68,6 +68,95 @@ var (
 		uint32(testParams.CoinbaseMaturity) +
 		testParams.MinerConfirmationWindow*2
 	totalInitialBlocks = totalStartupBlocks + numInitialBlocks
+	testCases          = []struct {
+		name string
+		fn   testFunc
+	}{
+		{
+			name: "errors",
+			fn:   testErrors,
+		},
+		{
+			name: "index",
+			fn:   testIndex,
+		},
+		{
+			name: "status",
+			fn:   testStatus,
+		},
+		{
+			name: "headers",
+			fn:   testHeaders,
+		},
+		{
+			name: "headers-import",
+			fn:   testHeadersImport,
+		},
+		{
+			name: "headers-import-latest",
+			fn:   testHeadersImportLatest,
+		},
+		{
+			name: "filter-headers",
+			fn:   testFilterHeaders,
+		},
+		{
+			name: "filter-headers-import",
+			fn:   testFilterHeadersImport,
+		},
+		{
+			name: "filter-headers-import-latest",
+			fn:   testFilterHeadersImportLatest,
+		},
+		{
+			name: "filter-single",
+			fn:   testFilterSingle,
+		},
+		{
+			name: "range-requests",
+			fn:   testRangeRequests,
+		},
+		{
+			name: "sp-tweak-data",
+			fn:   testSPTweakData,
+		},
+		{
+			name: "header",
+			fn:   testSingleHeader,
+		},
+		{
+			name: "block",
+			fn:   testBlock,
+		},
+		{
+			name: "block-spenttxouts",
+			fn:   testBlockSpentTxOuts,
+		},
+		{
+			name: "tx-out-proof",
+			fn:   testTxOutProof,
+		},
+		{
+			name: "tx-raw",
+			fn:   testTxRaw,
+		},
+		{
+			name: "fees-estimate",
+			fn:   testFeeEstimate,
+		},
+
+		// The custom filter tests mine additional blocks, so they run
+		// last to not interfere with the tip-height assumptions of the
+		// cases above.
+		{
+			name: "custom-filters",
+			fn:   testCustomFilters,
+		},
+		{
+			name: "custom-filter-headers",
+			fn:   testCustomFilterHeaders,
+		},
+	}
 )
 
 type testContext struct {
@@ -198,96 +287,6 @@ func (ctx *testContext) waitFilesSync(t *testing.T) {
 }
 
 type testFunc func(t *testing.T, ctx *testContext)
-
-var testCases = []struct {
-	name string
-	fn   testFunc
-}{
-	{
-		name: "errors",
-		fn:   testErrors,
-	},
-	{
-		name: "index",
-		fn:   testIndex,
-	},
-	{
-		name: "status",
-		fn:   testStatus,
-	},
-	{
-		name: "headers",
-		fn:   testHeaders,
-	},
-	{
-		name: "headers-import",
-		fn:   testHeadersImport,
-	},
-	{
-		name: "headers-import-latest",
-		fn:   testHeadersImportLatest,
-	},
-	{
-		name: "filter-headers",
-		fn:   testFilterHeaders,
-	},
-	{
-		name: "filter-headers-import",
-		fn:   testFilterHeadersImport,
-	},
-	{
-		name: "filter-headers-import-latest",
-		fn:   testFilterHeadersImportLatest,
-	},
-	{
-		name: "filter-single",
-		fn:   testFilterSingle,
-	},
-	{
-		name: "range-requests",
-		fn:   testRangeRequests,
-	},
-	{
-		name: "sp-tweak-data",
-		fn:   testSPTweakData,
-	},
-	{
-		name: "header",
-		fn:   testSingleHeader,
-	},
-	{
-		name: "block",
-		fn:   testBlock,
-	},
-	{
-		name: "block-spenttxouts",
-		fn:   testBlockSpentTxOuts,
-	},
-	{
-		name: "tx-out-proof",
-		fn:   testTxOutProof,
-	},
-	{
-		name: "tx-raw",
-		fn:   testTxRaw,
-	},
-	{
-		name: "fees-estimate",
-		fn:   testFeeEstimate,
-	},
-
-	// The custom filter tests mine additional blocks, so they run last
-	// to not interfere with the tip-height assumptions of the cases
-	// above.
-	{
-		name: "custom-filters",
-		fn:   testCustomFilters,
-	},
-	{
-		name: "custom-filter-headers",
-		fn:   testCustomFilterHeaders,
-	},
-}
 
 func testErrors(t *testing.T, ctx *testContext) {
 	type errorResponse struct {
@@ -422,10 +421,8 @@ func testErrors(t *testing.T, ctx *testContext) {
 			t, expected.status, status, "endpoint: %s", endpoint,
 		)
 
-		require.Containsf(
-			t, string(body), expected.error, "endpoint: %s",
-			endpoint,
-		)
+		require.Containsf(t, string(body), expected.error, "endpoint: "+
+			"%s", endpoint)
 
 		// If the endpoint isn't found, there are no cache or CORS
 		// headers.
@@ -445,10 +442,8 @@ func testErrors(t *testing.T, ctx *testContext) {
 		if expected.status >= http.StatusInternalServerError {
 			expectedCache = cacheNone
 		}
-		require.Equalf(
-			t, expectedCache, headers.Get(HeaderCache),
-			"endpoint: %s", endpoint,
-		)
+		require.Equalf(t, expectedCache, headers.Get(HeaderCache), "en"+
+			"dpoint: %s", endpoint)
 	}
 }
 
@@ -479,12 +474,8 @@ func testStatus(t *testing.T, ctx *testContext) {
 	require.Equal(
 		t, testParams.GenesisHash.String(), status.ChainGenesisHash,
 	)
-	require.Equal(
-		t, ctx.server.headersPerFile, status.EntriesPerHeaderFile,
-	)
-	require.Equal(
-		t, ctx.server.filtersPerFile, status.EntriesPerFilterFile,
-	)
+	require.Equal(t, ctx.server.headersPerFile, status.EntriesPerHeaderFile)
+	require.Equal(t, ctx.server.filtersPerFile, status.EntriesPerFilterFile)
 	require.Equal(
 		t, ctx.server.spTweaksPerFile, status.EntriesPerSPTweakFile,
 	)
@@ -551,19 +542,16 @@ func testHeaders(t *testing.T, ctx *testContext) {
 		err = block.Header.Serialize(&headerBuf)
 		require.NoError(t, err)
 
-		require.Equalf(
-			t, headerBuf.Bytes(), headerBytes,
-			"header at height %d does not match", index,
-		)
+		require.Equalf(t, headerBuf.Bytes(), headerBytes, "header at "+
+			"height %d does not match", index)
 	}
 }
 
 func testHeadersImport(t *testing.T, ctx *testContext) {
 	// We first query for a block height that can be served from files only.
-	body, headers := ctx.fetchBinary(
-		t, fmt.Sprintf("headers/import/%d",
-			DefaultRegtestHeadersPerFile),
-	)
+	body, headers := ctx.fetchBinary(t, fmt.Sprintf(
+		"headers/import/%d", DefaultRegtestHeadersPerFile,
+	))
 	targetLen := importMetadataSize +
 		DefaultRegtestHeadersPerFile*headerSize
 	require.Lenf(t, body, targetLen, "body length should be %d but is %d",
@@ -608,10 +596,8 @@ func testHeadersImport(t *testing.T, ctx *testContext) {
 		err = block.Header.Serialize(&headerBuf)
 		require.NoError(t, err)
 
-		require.Equalf(
-			t, headerBuf.Bytes(), headerBytes,
-			"header at height %d does not match", height,
-		)
+		require.Equalf(t, headerBuf.Bytes(), headerBytes, "header at "+
+			"height %d does not match", height)
 	}
 }
 
@@ -660,19 +646,16 @@ func testFilterHeaders(t *testing.T, ctx *testContext) {
 		filterHeaderHash, err := chainhash.NewHashFromStr(filter.Header)
 		require.NoError(t, err)
 
-		require.Equalf(
-			t, filterHeaderHash[:], headerBytes,
-			"filter header at height %d does not match", index,
-		)
+		require.Equalf(t, filterHeaderHash[:], headerBytes, "filter "+
+			"header at height %d does not match", index)
 	}
 }
 
 func testFilterHeadersImport(t *testing.T, ctx *testContext) {
 	// We first query for a block height that can be served from files only.
-	body, headers := ctx.fetchBinary(
-		t, fmt.Sprintf("filter-headers/import/%d",
-			DefaultRegtestHeadersPerFile),
-	)
+	body, headers := ctx.fetchBinary(t, fmt.Sprintf(
+		"filter-headers/import/%d", DefaultRegtestHeadersPerFile,
+	))
 	targetLen := importMetadataSize +
 		DefaultRegtestHeadersPerFile*filterHeadersSize
 	require.Lenf(t, body, targetLen, "body length should be %d but is %d",
@@ -718,10 +701,8 @@ func testFilterHeadersImport(t *testing.T, ctx *testContext) {
 		filterHeaderHash, err := chainhash.NewHashFromStr(filter.Header)
 		require.NoError(t, err)
 
-		require.Equalf(
-			t, filterHeaderHash[:], headerBytes,
-			"filter header at height %d does not match", height,
-		)
+		require.Equalf(t, filterHeaderHash[:], headerBytes, "filter "+
+			"header at height %d does not match", height)
 	}
 }
 
@@ -753,10 +734,14 @@ func testHeadersImportLatest(t *testing.T, ctx *testContext) {
 	// must yield an identical body. This guards against the two routes
 	// diverging (e.g., one applying alignment checks while the other
 	// doesn't).
-	numericBody, _ := ctx.fetchBinary(t,
-		fmt.Sprintf("headers/import/%d", tipHeight+1))
-	require.Equal(t, numericBody, body, "latest body must be identical "+
-		"to numeric body for the same end height")
+	numericBody, _ := ctx.fetchBinary(t, fmt.Sprintf(
+		"headers/import/%d", tipHeight+1,
+	))
+	require.Equal(
+		t, numericBody, body,
+		"latest body must be identical to numeric body for the same "+
+			"end height",
+	)
 
 	// Spot-check the last header in the body matches what bitcoind
 	// reports for tipHeight (the last height included since endHeight is
@@ -773,8 +758,10 @@ func testHeadersImportLatest(t *testing.T, ctx *testContext) {
 
 	var headerBuf bytes.Buffer
 	require.NoError(t, block.Header.Serialize(&headerBuf))
-	require.Equal(t, headerBuf.Bytes(), headerBytes,
-		"last header in latest response must match bitcoind")
+	require.Equal(
+		t, headerBuf.Bytes(), headerBytes,
+		"last header in latest response must match bitcoind",
+	)
 }
 
 // testFilterHeadersImportLatest is the /filter-headers/import/latest
@@ -794,10 +781,14 @@ func testFilterHeadersImportLatest(t *testing.T, ctx *testContext) {
 	require.Equal(t, cacheMemory, headers.Get(HeaderCache))
 	require.Equal(t, "*", headers.Get(HeaderCORS))
 
-	numericBody, _ := ctx.fetchBinary(t,
-		fmt.Sprintf("filter-headers/import/%d", tipHeight+1))
-	require.Equal(t, numericBody, body, "latest body must be identical "+
-		"to numeric body for the same end height")
+	numericBody, _ := ctx.fetchBinary(t, fmt.Sprintf(
+		"filter-headers/import/%d", tipHeight+1,
+	))
+	require.Equal(
+		t, numericBody, body,
+		"latest body must be identical to numeric body for the same "+
+			"end height",
+	)
 
 	// Spot-check the last filter header.
 	lastStart := importMetadataSize + int(tipHeight)*filterHeadersSize
@@ -810,8 +801,10 @@ func testFilterHeadersImportLatest(t *testing.T, ctx *testContext) {
 	require.NoError(t, err)
 	filterHeaderHash, err := chainhash.NewHashFromStr(filter.Header)
 	require.NoError(t, err)
-	require.Equal(t, filterHeaderHash[:], filterBytes,
-		"last filter header in latest response must match bitcoind")
+	require.Equal(
+		t, filterHeaderHash[:], filterBytes,
+		"last filter header in latest response must match bitcoind",
+	)
 }
 
 // testSPTweakData exercises the /sp/tweaks/<dust>/<height> endpoint: the
@@ -845,9 +838,7 @@ func testSPTweakData(t *testing.T, ctx *testContext) {
 	require.Contains(t, headers, HeaderCache)
 	require.Equal(t, cacheMemory, headers.Get(HeaderCache))
 	require.Equal(t, "*", headers.Get(HeaderCORS))
-	require.Equal(
-		t, strconv.Itoa(len(body)), headers.Get("Content-Length"),
-	)
+	require.Equal(t, strconv.Itoa(len(body)), headers.Get("Content-Length"))
 
 	// Now we mine some blocks with Taproot outputs to ensure we have
 	// Taproot tweaks in the SP tweak data.
@@ -904,9 +895,7 @@ func testSPTweakData(t *testing.T, ctx *testContext) {
 	// The unfiltered level must contain two tweaks for each of the SP
 	// blocks mined above and four for the boundary block; the last block
 	// before them must be empty.
-	body, _ = ctx.fetchBinary(
-		t, fmt.Sprintf("sp/tweaks/0/%d", startHeight),
-	)
+	body, _ = ctx.fetchBinary(t, fmt.Sprintf("sp/tweaks/0/%d", startHeight))
 	tweaks = parseSPTweakResponse(t, body, startHeight, 0)
 	require.Len(t, tweaks, int(expectedBlocks))
 
@@ -951,10 +940,8 @@ func testSPTweakData(t *testing.T, ctx *testContext) {
 		tweaks = parseSPTweakResponse(t, body, startHeight, dustLimit)
 
 		boundaryBlock := blockAt(tweaks, expectedHeight)
-		require.Lenf(
-			t, boundaryBlock, len(boundaryValues)-i,
-			"dust limit %d", dustLimit,
-		)
+		require.Lenf(t, boundaryBlock, len(boundaryValues)-i, "dust "+
+			"limit %d", dustLimit)
 
 		// The filtered levels are strict subsets of the unfiltered
 		// level, and every empty block still costs exactly one byte.
@@ -1101,10 +1088,9 @@ func testBlockSpentTxOuts(t *testing.T, ctx *testContext) {
 
 	require.Len(t, block.Transactions, 1)
 
-	data, headers := ctx.fetchBinary(
-		t, fmt.Sprintf("block/%s/spenttxouts",
-			block.BlockHash().String()),
-	)
+	data, headers := ctx.fetchBinary(t, fmt.Sprintf(
+		"block/%s/spenttxouts", block.BlockHash().String(),
+	))
 	require.NotEmpty(t, data)
 
 	expected := "[[]]\n"
@@ -1188,8 +1174,8 @@ func TestBlockDN(t *testing.T) {
 	listenAddr := fmt.Sprintf("127.0.0.1:%d", port.NextAvailablePort())
 
 	testServer := newServer(
-		false, true, true, dataDir, listenAddr, &backendCfg,
-		"regtest", unittest.NetParams, 6, DefaultRegtestHeadersPerFile,
+		false, true, true, dataDir, listenAddr, &backendCfg, "regtest",
+		unittest.NetParams, 6, DefaultRegtestHeadersPerFile,
 		DefaultRegtestFiltersPerFile, DefaultRegtestSPTweaksPerFile,
 		defaultReadTimeout, defaultWriteTimeout,
 	)
@@ -1242,9 +1228,8 @@ func newBitcoind(t *testing.T, logdir string,
 	cmdArgs := []string{
 		"-datadir=" + tempBitcoindDir,
 		"-whitelist=127.0.0.1", // whitelist localhost to speed up relay
-		"-rpcauth=weks:469e9bb14ab2360f8e226efed5ca6f" +
-			"d$507c670e800a95284294edb5773b05544b" +
-			"220110063096c221be9933c82d38e1",
+		"-rpcauth=weks:469e9bb14ab2360f8e226efed5ca6fd$507c670e800a95" +
+			"284294edb5773b05544b220110063096c221be9933c82d38e1",
 		fmt.Sprintf("-rpcport=%d", rpcPort),
 		fmt.Sprintf("-port=%d", p2pPort),
 		fmt.Sprintf("-bind=127.0.0.1:%d=onion", torBindPort),
@@ -1483,8 +1468,8 @@ func parseVarIntPrefixedList(t *testing.T, body []byte) [][]byte {
 	return entries
 }
 
-func setupBackend(t *testing.T) (*lntestminer.HarnessMiner,
-	*rpcclient.Client, rpcclient.ConnConfig, *chain.BitcoindConfig) {
+func setupBackend(t *testing.T) (*lntestminer.HarnessMiner, *rpcclient.Client,
+	rpcclient.ConnConfig, *chain.BitcoindConfig) {
 
 	testDir := unitTestDir
 	ctx := context.Background()
@@ -1616,9 +1601,7 @@ func testFilterSingle(t *testing.T, ctx *testContext) {
 	require.Equal(t, ctx.expectedFilter(t, 100), body)
 	require.Equal(t, cacheDisk, headers.Get(HeaderCache))
 	require.Equal(t, "*", headers.Get(HeaderCORS))
-	require.Equal(
-		t, strconv.Itoa(len(body)), headers.Get("Content-Length"),
-	)
+	require.Equal(t, strconv.Itoa(len(body)), headers.Get("Content-Length"))
 
 	// The current tip is still in the in-memory tail, so it must be
 	// served at the memory tier.
@@ -1645,9 +1628,7 @@ func testRangeRequests(t *testing.T, ctx *testContext) {
 	fullSize := DefaultRegtestHeadersPerFile * headerSize
 	body, headers := ctx.fetchBinary(t, "headers/0")
 	require.Len(t, body, fullSize)
-	require.Equal(
-		t, strconv.Itoa(fullSize), headers.Get("Content-Length"),
-	)
+	require.Equal(t, strconv.Itoa(fullSize), headers.Get("Content-Length"))
 	require.Equal(t, "bytes", headers.Get("Accept-Ranges"))
 	require.NotEmpty(t, headers.Get("Last-Modified"))
 
@@ -1670,9 +1651,8 @@ func testRangeRequests(t *testing.T, ctx *testContext) {
 	)
 	expectedLen := (int(tipHeight) - startHeight + 1) * headerSize
 	require.Len(t, tailBody, expectedLen)
-	require.Equal(
-		t, strconv.Itoa(expectedLen),
-		tailHeaders.Get("Content-Length"),
-	)
+	require.Equal(t, strconv.Itoa(expectedLen), tailHeaders.Get(
+		"Content-Length",
+	))
 	require.Equal(t, cacheMemory, tailHeaders.Get(HeaderCache))
 }
