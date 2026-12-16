@@ -208,9 +208,6 @@ func (s *server) indexRequestHandler(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *server) statusRequestHandler(w http.ResponseWriter, _ *http.Request) {
-	s.h2hCache.RLock()
-	defer s.h2hCache.RUnlock()
-
 	status, err := s.currentStatus()
 	if err != nil {
 		sendError(w, status500, errInvalidSyncStatus)
@@ -221,7 +218,7 @@ func (s *server) statusRequestHandler(w http.ResponseWriter, _ *http.Request) {
 }
 
 // currentStatus assembles the /status response from the current state of the
-// producers. The caller must hold the h2hCache read lock.
+// producers.
 func (s *server) currentStatus() (*Status, error) {
 	bestHeight := s.headerFiles.getCurrentHeight()
 	bestBlock, err := s.h2hCache.getBlockHash(bestHeight)
@@ -616,9 +613,6 @@ func (s *server) heightBasedRequestHandler(w http.ResponseWriter,
 		return
 	}
 
-	s.h2hCache.RLock()
-	defer s.h2hCache.RUnlock()
-
 	if _, err := s.h2hCache.getBlockHash(int32(startHeight)); err != nil {
 		sendError(w, status400, fmt.Errorf("invalid height"))
 		return
@@ -806,9 +800,6 @@ func (s *server) serveHeightBasedImport(w http.ResponseWriter,
 			return
 		}
 	}
-
-	s.h2hCache.RLock()
-	defer s.h2hCache.RUnlock()
 
 	if _, err := s.h2hCache.getBlockHash(int32(lastHeight)); err != nil {
 		sendError(w, status400, fmt.Errorf("invalid height"))
