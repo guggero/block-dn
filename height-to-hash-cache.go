@@ -12,7 +12,13 @@ import (
 	"github.com/btcsuite/btcd/wire/v2"
 )
 
-// heightToHashCache is an in-memory cache of height to block hash.
+// heightToHashCache is an in-memory cache of height to block hash. It is shared
+// between all producers and the request handlers.
+//
+// All methods do their own locking, so callers must never hold the lock
+// themselves: an RWMutex isn't reentrant, not even for readers. As soon as a
+// writer is waiting, a nested read lock blocks behind it, while the writer in
+// turn waits for the outer read lock to be released.
 type heightToHashCache struct {
 	sync.RWMutex
 
@@ -84,33 +90,34 @@ func (c *heightToHashCache) loadFromHeaders(headerDir string) (int32, error) {
 }
 
 // getBlockHash returns the block hash for the given height. If the hash isn't
-// cached yet, it is fetched from the backend and added to the cache.
+// cached yet, it is fetched from the backend and added to the cache. The caller
+// must not hold the cache's lock.
 func (c *heightToHashCache) getBlockHash(h int32) (*chainhash.Hash, error) {
 	c.RLock()
-	defer c.RUnlock()
+	cachedHash, ok := c.heightToHash[h]
+	c.RUnlock()
 
-	hash, ok := c.heightToHash[h]
-	if !ok {
-		hash, err := c.client.GetBlockHash(int64(h))
-		if err != nil {
-			return nil, fmt.Errorf("error fetching block hash "+
-				"for height %d from backend: %w", h, err)
-		}
-
-		// Cache the fetched hash.
-		c.RUnlock()
-		c.Lock()
-		c.heightToHash[h] = *hash
-		if h > c.bestHeight.Load() {
-			c.bestHeight.Store(h)
-		}
-		c.Unlock()
-		c.RLock()
-
-		return hash, nil
+	if ok {
+		return &cachedHash, nil
 	}
 
-	return &hash, nil
+	// We don't hold the lock while waiting for the backend, so a slow
+	// response only delays this caller and not every user of the cache.
+	hash, err := c.client.GetBlockHash(int64(h))
+	if err != nil {
+		return nil, fmt.Errorf("error fetching block hash for height "+
+			"%d from backend: %w", h, err)
+	}
+
+	c.Lock()
+	defer c.Unlock()
+
+	c.heightToHash[h] = *hash
+	if h > c.bestHeight.Load() {
+		c.bestHeight.Store(h)
+	}
+
+	return hash, nil
 }
 
 // invalidate drops all cached height→hash entries at or above fromHeight and

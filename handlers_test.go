@@ -1,11 +1,17 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/btcsuite/btcd/chainhash/v2"
+	"github.com/btcsuite/btcd/rpcclient"
+	"github.com/btcsuite/btcd/wire/v2"
 	"github.com/stretchr/testify/require"
 )
 
@@ -289,10 +295,6 @@ func TestCurrentStatus(t *testing.T) {
 	s.headerFiles.filterHeaders[tip] = chainhash.Hash{0x02}
 	s.cFilterFiles.currentHeight.Store(tip)
 
-	// currentStatus expects the h2hCache read lock to be held.
-	s.h2hCache.RLock()
-	defer s.h2hCache.RUnlock()
-
 	// Without the custom filter producer running, the status must report
 	// custom filters as unavailable and ignore them for the sync flag.
 	status, err := s.currentStatus()
@@ -322,4 +324,144 @@ func TestCurrentStatus(t *testing.T) {
 	require.True(t, status.CustomFiltersAvailable)
 	require.Equal(t, tip-1, status.BestCustomFilterHeight)
 	require.False(t, status.AllFilesSynced)
+}
+
+// newCacheTestServer returns a server whose header producer holds the blocks
+// 0..tip in memory, together with an empty height to hash cache that is backed
+// by a fake backend which answers every RPC with the same block hash.
+func newCacheTestServer(t *testing.T, tip int32) *server {
+	t.Helper()
+
+	backend := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = fmt.Fprintf(
+				w, `{"result":"%s","error":null,"id":1}`,
+				chainhash.Hash{0x01},
+			)
+		},
+	))
+	t.Cleanup(backend.Close)
+
+	client, err := rpcclient.New(&rpcclient.ConnConfig{
+		Host:         strings.TrimPrefix(backend.URL, "http://"),
+		User:         "user",
+		Pass:         "pass",
+		DisableTLS:   true,
+		HTTPPostMode: true,
+	}, nil)
+	require.NoError(t, err)
+	t.Cleanup(client.Shutdown)
+
+	baseDir := t.TempDir()
+	h2h := newH2HCache(client)
+	s := &server{
+		baseDir:        baseDir,
+		chainParams:    &testParams,
+		headersPerFile: 100,
+		h2hCache:       h2h,
+		headerFiles: newHeaderFiles(
+			100, 6, nil, nil, baseDir, &testParams, h2h,
+		),
+		cFilterFiles: newCFilterFiles(
+			100, 6, nil, nil, baseDir, &testParams, h2h,
+		),
+	}
+	for height := range tip + 1 {
+		s.headerFiles.headers[height] = &wire.BlockHeader{}
+		s.headerFiles.filterHeaders[height] = chainhash.Hash{0x02}
+	}
+	s.headerFiles.currentHeight.Store(tip)
+	s.headerFiles.lastSealedHeight.Store(-1)
+	s.headerFiles.startupComplete.Store(true)
+
+	return s
+}
+
+// TestHandlersDontDeadlockOnCache makes sure the handlers that look up a block
+// hash can't deadlock on the height to hash cache. The cache is shared with the
+// producers, so a handler stuck on its lock doesn't just block that one request
+// but also stops all indexing for good.
+func TestHandlersDontDeadlockOnCache(t *testing.T) {
+	const (
+		tip         = int32(5)
+		numWorkers  = 8
+		numRequests = 2_000
+		timeout     = 30 * time.Second
+	)
+
+	// requireFinishes fails the test if the given function doesn't return,
+	// instead of blocking until the global test timeout hits.
+	requireFinishes := func(t *testing.T, fn func()) {
+		t.Helper()
+
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			fn()
+		}()
+
+		select {
+		case <-done:
+
+		case <-time.After(timeout):
+			require.Fail(t, "handler deadlocked")
+		}
+	}
+
+	paths := []string{
+		"/status", "/headers/0", "/filter-headers/0",
+		"/headers/import/latest", "/filter-headers/import/latest",
+	}
+	for _, path := range paths {
+		request := func(router http.Handler) int {
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(
+				http.MethodGet, path, nil,
+			))
+
+			return rec.Code
+		}
+
+		// A hash that isn't cached yet must be fetched and stored by
+		// the goroutine that is serving the request.
+		t.Run("cache miss"+path, func(t *testing.T) {
+			router := newCacheTestServer(t, tip).createRouter()
+
+			var code int
+			requireFinishes(t, func() {
+				code = request(router)
+			})
+			require.Equal(t, 200, code)
+		})
+
+		// A producer that updates the cache for a new block while
+		// requests are being served must not block either of them.
+		t.Run("concurrent writer"+path, func(t *testing.T) {
+			s := newCacheTestServer(t, tip)
+			for height := range tip + 1 {
+				s.h2hCache.heightToHash[height] =
+					chainhash.Hash{0x01}
+			}
+			router := s.createRouter()
+
+			requireFinishes(t, func() {
+				var wg sync.WaitGroup
+				for range numWorkers {
+					wg.Go(func() {
+						for range numRequests {
+							request(router)
+						}
+					})
+					wg.Go(func() {
+						for range numRequests {
+							s.h2hCache.invalidate(
+								tip + 1,
+							)
+						}
+					})
+				}
+				wg.Wait()
+			})
+		})
+	}
 }
